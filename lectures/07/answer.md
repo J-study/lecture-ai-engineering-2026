@@ -4,20 +4,81 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+
+  # aws_lambda_permission.api_gateway will be created
+  + resource "aws_lambda_permission" "api_gateway" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "simplechat-chat"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + region              = "us-east-1"
+      + source_arn          = (known after apply)
+      + statement_id        = "AllowAPIGatewayInvoke"
+      + statement_id_prefix = (known after apply)
+    }
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：ERR7AZFO36JI2
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-06T05:04:50.980000+00:00 2026/12/06/[$LATEST]2cb23935c0804b9b956ae0e751fee7e8 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T05:04:53.108000+00:00 2026/12/06/[$LATEST]2cb23935c0804b9b956ae0e751fee7e8 Bedrock response: {"output": {"message": {"content": [{"text": "Hello! How can I help you today? If you have any questions or need assistance, feel free to ask and I'll do my best to provide you with helpful information and resources. Whether you're looking for advice, information on a specific topic, or just want to have a conversation, I'm here to assist you. \n\nIf you're interested in learning something new, we can explore a wide range of subjects, including science, technology, history, art, and more. If you have a particular interest or hobby, I can provide you with tips, recommendations, and insights to help you deepen your knowledge and skills. \n\nIf you're feeling stuck or need support with a personal challenge, I'm here to listen and offer guidance. Whether it's a problem you're facing at work, a relationship issue, or a personal goal you're trying to achieve, I can provide you with strategies and perspectives to help you move forward. \n\nOverall, I'm here to support you in any way I can, so don't hesitate to reach out with your questions, concerns, or curiosities. Let's explore and learn together!"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 1, "outputTokens": 238, "totalTokens": 239, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T05:04:53.121000+00:00 2026/12/06/[$LATEST]2cb23935c0804b9b956ae0e751fee7e8 REPORT RequestId: bdb2b521-5259-4431-9a7d-8c568be662e5      Duration: 3918.96 ms    Billed Duration: 4213 ms        Memory Size: 128 MB     Max Memory Used: 90 MB    Init Duration: 293.65 ms
 ```
 
 - 気づき・疑問：
@@ -26,20 +87,25 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか： 実装 
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+動作→問題なし
+公開範囲→自分のみ
+構成→cloudfront,S3,Cognito,API gateway,Lambda,bedrock,CloudWatch
+月額試算：100万回で約$155
+- AI ツールを使った箇所と、自分で確かめた範囲：そもそも構成とは何を意味しているのか，資産について
+- 気づき・疑問：案外トークンが多くてもAI推論費用はかからなそう．ただ，これは短めで推測したので実際はもっと悲観的に見積もるべきかも．
+
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：maxtoken，短く知りたいので強制的にカットすれば短くしてくれると思ったので．
+- plan の差分（最後の行と、変わるリソース）：Plan: 0 to add, 1 to change, 0 to destroy.Lambda
+- 変更の前後の結果（同じ質問での違い）：ただただ途中で切れた．
+- 戻し方と、戻した結果：コードを書き換えたのち，planを確認してapply．もとに戻り，文章が全て生成された．
 
 ### 発展1 の記録
 
